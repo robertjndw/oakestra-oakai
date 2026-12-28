@@ -191,7 +191,7 @@ export function CatalogDialog({
                 title="Could not load the catalog"
                 error={catalog.error}
                 onRetry={() => void catalog.refetch()}
-                retrying={catalog.isFetching}
+                pending={catalog.isFetching}
               />
             ) : catalog.isPending ? (
               <Stack gap="sm" aria-busy>

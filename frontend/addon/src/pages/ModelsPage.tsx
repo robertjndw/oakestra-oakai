@@ -59,8 +59,8 @@ const searchValue = (model: Model) =>
   [model.name, model.reference, ...capabilitiesOf(model)].join(' ');
 
 const SORT_OPTIONS: readonly DataListSortOption<Model>[] = [
-  { id: 'name', label: 'Name', value: (model) => model.name },
-  { id: 'memory', label: 'Most memory', value: (model) => model.memory_mb, desc: true },
+  { value: 'name', label: 'Name', sortValue: (model) => model.name },
+  { value: 'memory', label: 'Most memory', sortValue: (model) => model.memory_mb, desc: true },
 ];
 
 export function ModelsPage() {

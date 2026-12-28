@@ -3,7 +3,6 @@ import './addon.css';
 import { defineAddon } from '@oakestra/dashboard-sdk';
 import { ServerCogIcon } from 'lucide-react';
 import { lazy } from 'react';
-import { ADDON_ID } from 'virtual:oakestra-addon';
 
 import { KeysPage } from './pages/KeysPage';
 import { ModelsPage } from './pages/ModelsPage';
@@ -18,7 +17,6 @@ import { SchedulerPage } from './pages/settings/SchedulerPage';
 const UsagePage = lazy(() => import('./pages/UsagePage').then((m) => ({ default: m.UsagePage })));
 
 export default defineAddon({
-  id: ADDON_ID,
   label: 'OakAI',
   routes: [
     { index: true, Component: OverviewPage },

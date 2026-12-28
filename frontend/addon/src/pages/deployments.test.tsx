@@ -1,9 +1,7 @@
 import { createFakeBackend, json, renderInHost, type FakeRouteHandler, type FakeRoutes } from '@oakestra/dashboard-sdk/testing';
-import { PageChromeProvider, TooltipProvider } from '@oakestra/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render as renderBare, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ADDON_ID } from 'virtual:oakestra-addon';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { adminMe, deployment, model, node } from '../../test/backend';
@@ -22,7 +20,7 @@ const failure = (message: string) => json({ error: { code: 'internal', message }
 
 const render = (ui: React.ReactElement, fakeRoutes: FakeRoutes) => {
   const backend = createFakeBackend(fakeRoutes, { onUnmatched: 'silent' });
-  renderInHost(ui, { addon: { addonId: ADDON_ID }, backend });
+  renderInHost(ui, { backend });
   return backend;
 };
 
@@ -113,18 +111,14 @@ describe('loading the board', () => {
 });
 
 it('guards the page only while changes are staged', async () => {
-  const Guard = ({ when }: { when: boolean }) => <output data-testid="guard">{String(when)}</output>;
-  render(
-    <PageChromeProvider UnsavedChangesGuard={Guard}>
-      <DeploymentsPage />
-    </PageChromeProvider>,
-    routes([deployment]),
-  );
+  const { leaveGuard } = renderInHost(<DeploymentsPage />, {
+    backend: createFakeBackend(routes([deployment]), { onUnmatched: 'silent' }),
+  });
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: takeOff }));
-  expect(screen.getByTestId('guard').textContent).toBe('true');
+  expect(leaveGuard.active).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Discard' }));
-  expect(screen.getByTestId('guard').textContent).toBe('false');
+  expect(leaveGuard.active).toBe(false);
 });
 
 it('shows the drain a removal leaves without waiting for the next poll', async () => {
@@ -175,11 +169,9 @@ describe('the model list', () => {
 describe('Canvas', () => {
   const setup = () => {
     renderBare(
-      <TooltipProvider>
-        <Canvas label="Board" contentWidth={2000} contentHeight={2000}>
-          <button type="button">Card</button>
-        </Canvas>
-      </TooltipProvider>,
+      <Canvas label="Board" contentWidth={2000} contentHeight={2000}>
+        <button type="button">Card</button>
+      </Canvas>,
     );
     const card = screen.getByRole('button', { name: 'Card' });
     return { frame: screen.getByRole('region', { name: 'Board' }), card, layer: card.parentElement as HTMLElement };

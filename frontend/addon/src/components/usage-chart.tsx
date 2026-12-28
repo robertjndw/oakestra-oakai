@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
   type ChartConfig,
-} from '@oakestra/ui/chart';
+} from '@oakestra/ui/chart-primitives';
 import { cn } from '@oakestra/ui';
 import { useMemo } from 'react';
 

@@ -9,7 +9,6 @@ import {
 import { act, fireEvent, render as renderBare, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
-import { ADDON_ID } from 'virtual:oakestra-addon';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -80,7 +79,7 @@ const queryOf = (call: { path: string }) => new URL(call.path, 'http://test').se
 const pathOf = (call: { path: string }) => call.path.split('?')[0];
 
 const render = (ui: React.ReactElement, backend: FakeBackend) =>
-  renderInHost(ui, { addon: { addonId: ADDON_ID }, backend });
+  renderInHost(ui, { backend });
 
 describe('OverviewPage', () => {
   it('shows the endpoint, a curl snippet and the counts', async () => {
@@ -1464,7 +1463,7 @@ describe('Settings access and limits', () => {
     expect(putsTo(backend, '/v1/settings')).toHaveLength(0);
   });
 
-  it('keeps the policy when the narrowing is declined', async () => {
+  it('keeps the edit and saves nothing when the dialog is cancelled', async () => {
     const backend = renderAccess(
       accessSettings({ policy: 'everyone', users: [accessUser('bob', { keys: 1 })] }),
     );
@@ -1474,9 +1473,9 @@ describe('Settings access and limits', () => {
     const dialog = await screen.findByRole('alertdialog');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
-    await waitFor(() =>
-      expect(screen.getByRole('radio', { name: 'All dashboard users' }).getAttribute('aria-checked')).toBe('true'),
-    );
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getByRole('radio', { name: /Administrators only$/ }).getAttribute('aria-checked')).toBe('true');
+    expect(saveChanges()).toBeTruthy();
     expect(putsTo(backend, '/v1/access')).toHaveLength(0);
   });
 
@@ -2150,9 +2149,8 @@ describe('PlaygroundPage', () => {
       'POST /v1/playground/systemone': () => decisionResponse,
     });
     renderInHost(<PlaygroundPage />, {
-      addon: { addonId: ADDON_ID },
       backend,
-      route: `/addons/${ADDON_ID}/playground?mode=decision`,
+      route: '/addons/test-addon/playground?mode=decision',
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Triage a support ticket' }));
@@ -2233,9 +2231,8 @@ describe('PlaygroundPage', () => {
         'POST /v1/playground/systemone': () => decisionResponse,
       });
       renderInHost(<PlaygroundPage />, {
-        addon: { addonId: ADDON_ID },
         backend,
-        route: `/addons/${ADDON_ID}/playground?mode=decision`,
+        route: '/addons/test-addon/playground?mode=decision',
       });
       const user = userEvent.setup();
       await user.click(await screen.findByRole('button', { name: 'Triage a support ticket' }));
@@ -2265,9 +2262,8 @@ describe('PlaygroundPage', () => {
       'GET /v1/deployments': () => ({ deployments: [readyBoth] }),
     });
     renderInHost(<PlaygroundPage />, {
-      addon: { addonId: ADDON_ID },
       backend,
-      route: `/addons/${ADDON_ID}/playground?mode=decision`,
+      route: '/addons/test-addon/playground?mode=decision',
     });
     const user = userEvent.setup();
     const state = await screen.findByLabelText('State');
@@ -2315,9 +2311,8 @@ describe('PlaygroundPage', () => {
         ),
     });
     renderInHost(<PlaygroundPage />, {
-      addon: { addonId: ADDON_ID },
       backend,
-      route: `/addons/${ADDON_ID}/playground?mode=decision`,
+      route: '/addons/test-addon/playground?mode=decision',
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Moderate a review' }));
@@ -2333,9 +2328,8 @@ describe('PlaygroundPage', () => {
       'GET /v1/deployments': () => ({ deployments: [ready] }),
     });
     renderInHost(<PlaygroundPage />, {
-      addon: { addonId: ADDON_ID },
       backend,
-      route: `/addons/${ADDON_ID}/playground?mode=decision`,
+      route: '/addons/test-addon/playground?mode=decision',
     });
     expect(await screen.findByText('No decision model is ready')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Models' })).toBeTruthy();
@@ -2441,9 +2435,8 @@ describe('UsagePage', () => {
       'GET /v1/usage': ({ query }) => usageReport({ group_by: query.get('group_by') as 'type' }),
     });
     renderInHost(<UsagePage />, {
-      addon: { addonId: ADDON_ID },
       backend,
-      route: `/addons/${ADDON_ID}/usage?group_by=type`,
+      route: '/addons/test-addon/usage?group_by=type',
     });
     expect(await screen.findByRole('list', { name: 'Usage by type' })).toBeTruthy();
     const usage = backend.calls.find((c) => pathOf(c) === '/v1/usage');

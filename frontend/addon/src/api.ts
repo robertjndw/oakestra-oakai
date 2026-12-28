@@ -1,14 +1,13 @@
 import {
-  addonQueryKey,
   isApiError,
   useAddonClient,
   useAddonMutation,
+  useAddonQueryKey,
   useNotify,
   type AddonClient,
 } from '@oakestra/dashboard-sdk';
 import { keepPreviousData, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { ADDON_ID } from 'virtual:oakestra-addon';
 
 import { isBackgroundPulling, isTransient } from './lib';
 
@@ -118,15 +117,23 @@ export function useClient(): Client {
   return useMemo(() => createClient(client), [client]);
 }
 
-// The shell and all addons share one QueryClient, so the addon id keeps the keys apart.
-const key = (...parts: string[]) => addonQueryKey(ADDON_ID, ...parts);
-const keys = (...parts: string[]): QueryKey[] => parts.map((part) => key(part));
+/**
+ * The shell and all addons share one QueryClient, so the keys start with the addon id. That is the
+ * installed name, which isn't known at build time.
+ */
+function useQueryKeys() {
+  const key = useAddonQueryKey();
+  const keys = (...parts: string[]): QueryKey[] => parts.map((part) => key(part));
+  // Access changes alter /me (can_use, quota) and which keys are valid, so those refresh too.
+  return { key, keys, accessKeys: keys('access', 'me', 'keys', 'overview') };
+}
 
 const POLL_FAST_MS = 3_000;
 const POLL_SLOW_MS = 15_000;
 
 export const useMe = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('me'),
     queryFn: ({ signal }) => client.me(signal),
@@ -150,11 +157,13 @@ export const useCanUse = (): boolean => useMe().data?.can_use ?? false;
 /** The quota used figure moves with every request, so callers refresh it after one finishes. */
 export function useRefreshMe() {
   const queryClient = useQueryClient();
+  const { key } = useQueryKeys();
   return () => queryClient.invalidateQueries({ queryKey: key('me') });
 }
 
 export const useOverview = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('overview'),
     queryFn: ({ signal }) => client.overview(signal),
@@ -168,6 +177,7 @@ export const useOverview = () => {
  */
 export const usePublicUrl = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('public-url'),
     queryFn: ({ signal }) => client.overview(signal).then((overview) => overview.public_url),
@@ -177,12 +187,14 @@ export const usePublicUrl = () => {
 
 export const useModels = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({ queryKey: key('models'), queryFn: ({ signal }) => client.models(signal) });
 };
 
 // The server caches the catalog for an hour, so refetching within one visit would gain nothing.
 export const useCatalog = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('catalog'),
     queryFn: ({ signal }) => client.catalog(signal),
@@ -192,6 +204,7 @@ export const useCatalog = () => {
 
 export const useNodes = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('nodes'),
     queryFn: ({ signal }) => client.nodes(signal),
@@ -205,6 +218,7 @@ export const useNodes = () => {
  */
 export const useModelInspection = (reference: string) => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('inspect', reference),
     queryFn: ({ signal }) => client.inspectModel(reference, signal),
@@ -216,6 +230,7 @@ export const useModelInspection = (reference: string) => {
 
 export const useDeployments = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('deployments'),
     queryFn: ({ signal }) => client.deployments(signal),
@@ -230,21 +245,25 @@ export const useDeployments = () => {
 
 export const useKeys = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({ queryKey: key('keys'), queryFn: ({ signal }) => client.keys(signal) });
 };
 
 export const useSettings = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({ queryKey: key('settings'), queryFn: ({ signal }) => client.settings(signal) });
 };
 
 export const useAccess = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({ queryKey: key('access'), queryFn: ({ signal }) => client.access(signal) });
 };
 
 export const useDirectory = () => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     // Kept out of 'access' so saving a user doesn't reload the whole user list.
     queryKey: key('directory'),
@@ -255,6 +274,7 @@ export const useDirectory = () => {
 
 export const useUsage = (filter: UsageFilter) => {
   const client = useClient();
+  const { key } = useQueryKeys();
   return useQuery({
     queryKey: key('usage', filter.range, filter.groupBy, filter.apiKeyId),
     queryFn: ({ signal }) => client.usage(filter, signal),
@@ -268,6 +288,7 @@ export const useUsage = (filter: UsageFilter) => {
 /** The dialog shows a failure next to the field it belongs to, so nothing is toasted. */
 export const useSaveModel = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (v: { id?: string; input: ModelInput }) =>
       v.id ? client.updateModel(v.id, v.input) : client.createModel(v.input),
@@ -279,6 +300,7 @@ export const useSaveModel = () => {
 
 export const useDeleteModel = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (model: Model) => client.deleteModel(model.id),
     errorMessage: 'Could not delete the model',
@@ -289,6 +311,7 @@ export const useDeleteModel = () => {
 
 export const useCreateDeployment = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (input: { model_id: string; cluster: string; node: string }) =>
       client.createDeployment(input),
@@ -300,6 +323,7 @@ export const useCreateDeployment = () => {
 
 export const useDeleteDeployment = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (d: Deployment) => client.deleteDeployment(d.id),
     errorMessage: 'Could not remove the deployment',
@@ -316,6 +340,7 @@ export const useDeleteDeployment = () => {
  */
 export const useClearDrain = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (drain: Drain) => client.clearDrain(drain),
     errorMessage: 'Could not clear the download',
@@ -326,6 +351,7 @@ export const useClearDrain = () => {
 
 export const useRetryDeployment = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (d: Deployment) => client.retryDeployment(d.id),
     errorMessage: 'Could not retry the deployment',
@@ -336,6 +362,7 @@ export const useRetryDeployment = () => {
 // The create dialog shows failures inline (it keeps the secret on screen), so nothing is toasted.
 export const useCreateKey = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (name: string) => client.createKey(name),
     errorMessage: false,
@@ -345,6 +372,7 @@ export const useCreateKey = () => {
 
 export const useDeleteKey = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (k: Key) => client.deleteKey(k.id),
     errorMessage: 'Could not revoke the key',
@@ -353,12 +381,10 @@ export const useDeleteKey = () => {
   });
 };
 
-// Access changes alter /me (can_use, quota) and which keys are valid, so those refresh too.
-const ACCESS_INVALIDATE = keys('access', 'me', 'keys', 'overview');
-
 /** The settings forms show a failure themselves, so nothing is toasted. */
 export const useSaveScheduler = () => {
   const client = useClient();
+  const { keys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (scheduler: Settings['scheduler']) => client.saveSettings(scheduler),
     errorMessage: false,
@@ -369,10 +395,11 @@ export const useSaveScheduler = () => {
 
 export const useSaveAccess = () => {
   const client = useClient();
+  const { accessKeys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (input: AccessSettingsInput) => client.saveAccess(input),
     errorMessage: false,
-    invalidate: ACCESS_INVALIDATE,
+    invalidate: accessKeys,
     success: 'Settings saved',
   });
 };
@@ -383,21 +410,23 @@ export const useSaveAccess = () => {
  */
 export const useSaveAccessUser = (errorMessage: string | false = 'Could not save the user') => {
   const client = useClient();
+  const { accessKeys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (v: { username: string; input: AccessUserInput }) =>
       client.saveAccessUser(v.username, v.input),
     errorMessage,
-    invalidate: ACCESS_INVALIDATE,
+    invalidate: accessKeys,
     success: (user) => `User ${user.username} saved`,
   });
 };
 
 export const useDeleteAccessUser = () => {
   const client = useClient();
+  const { accessKeys } = useQueryKeys();
   return useAddonMutation({
     mutationFn: (username: string) => client.deleteAccessUser(username),
     errorMessage: 'Could not remove the user',
-    invalidate: ACCESS_INVALIDATE,
+    invalidate: accessKeys,
     success: (_, username) => `User ${username} removed`,
   });
 };
@@ -415,6 +444,7 @@ export interface SavedUser {
  */
 export function useSaveAccessUsers() {
   const client = useClient();
+  const { accessKeys } = useQueryKeys();
   const notify = useNotify();
   const savedCount = (results: SavedUser[]) => results.filter((r) => r.error === null).length;
   return useAddonMutation({
@@ -437,7 +467,7 @@ export function useSaveAccessUsers() {
     },
     // Failures are listed in the dialog, per user.
     errorMessage: false,
-    invalidate: (results) => (savedCount(results) > 0 ? ACCESS_INVALIDATE : []),
+    invalidate: (results) => (savedCount(results) > 0 ? accessKeys : []),
     onSuccess: (results) => {
       const saved = savedCount(results);
       if (saved > 0) notify.success(saved === 1 ? 'User saved' : `${saved} users saved`);

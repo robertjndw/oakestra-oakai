@@ -94,9 +94,9 @@ function CreateKeyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: 
 const searchValue = (key: Key) => [key.name, key.prefix, key.owner].join(' ');
 
 const SORT_OPTIONS: readonly DataListSortOption<Key>[] = [
-  { id: 'created', label: 'Newest', value: (key) => key.created_at, desc: true },
-  { id: 'name', label: 'Name', value: (key) => key.name },
-  { id: 'used', label: 'Recently used', value: (key) => key.last_used_at ?? 0, desc: true },
+  { value: 'created', label: 'Newest', sortValue: (key) => key.created_at, desc: true },
+  { value: 'name', label: 'Name', sortValue: (key) => key.name },
+  { value: 'used', label: 'Recently used', sortValue: (key) => key.last_used_at ?? 0, desc: true },
 ];
 
 export function KeysPage() {

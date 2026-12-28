@@ -20,8 +20,11 @@
  * The scroll fade the chat scroller uses, copied from shadcn's tailwind.css (shadcn 4.23).
  * Importing that file would add its custom variants as well, and the CLI package it ships in is
  * far too heavy for one rule. It is a mask, so it fades whatever colour the content has.
+ *
+ * --oakai-scroll-fade-b needs the prefix: Tailwind also sets it in a global rule, and the build
+ * rejects global rules that touch anything but the addon's own variables.
  */
-@property --scroll-fade-b {
+@property --oakai-scroll-fade-b {
   syntax: '<length-percentage>';
   inherits: false;
   initial-value: 0px;
@@ -29,13 +32,13 @@
 
 @keyframes scroll-fade-reveal-b {
   from {
-    --scroll-fade-b: var(
+    --oakai-scroll-fade-b: var(
       --_scroll-fade-size-b,
       var(--scroll-fade-size, min(12%, calc(var(--spacing) * 10)))
     );
   }
   to {
-    --scroll-fade-b: 0px;
+    --oakai-scroll-fade-b: 0px;
   }
 }
 
@@ -47,7 +50,7 @@
   --scroll-fade-mask: linear-gradient(
     to bottom,
     #000 0,
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    #000 calc(100% - var(--oakai-scroll-fade-b, 0px)),
     transparent 100%
   );
   -webkit-mask-image: var(--scroll-fade-mask);
@@ -63,7 +66,7 @@
   }
 
   @supports not (animation-timeline: scroll()) {
-    --scroll-fade-b: var(--_scroll-fade-size-b);
+    --oakai-scroll-fade-b: var(--_scroll-fade-size-b);
   }
 }
 

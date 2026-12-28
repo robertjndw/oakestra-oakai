@@ -38,8 +38,8 @@ const searchValue = (row: AccessRow) => [row.username, ...(row.roles ?? [])].joi
 
 /** Ties fall back to the name, so equal rows do not jump around. */
 const SORT_OPTIONS: readonly DataListSortOption<AccessRow>[] = [
-  { id: 'name', label: 'Name', value: (row) => row.username },
-  { id: 'used', label: 'Most used', value: (row) => row.user?.used_tokens ?? 0, desc: true },
+  { value: 'name', label: 'Name', sortValue: (row) => row.username },
+  { value: 'used', label: 'Most used', sortValue: (row) => row.user?.used_tokens ?? 0, desc: true },
 ];
 
 /**

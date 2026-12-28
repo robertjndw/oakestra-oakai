@@ -11,7 +11,7 @@ export function SettingsFrame({ children }: { children: React.ReactNode }) {
     <Page
       title="Settings"
       tabs={
-        <TabNav aria-label="Settings sections">
+        <TabNav label="Settings sections">
           <TabNavLink href={addonPath('settings')} end>
             Access
           </TabNavLink>

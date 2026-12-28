@@ -275,7 +275,7 @@ function ApplyBar({
             <Button size="sm" variant="ghost" disabled={!pending || applying} onClick={onDiscard}>
               Discard
             </Button>
-            <Button size="sm" disabled={!pending} loading={applying} onClick={onApply}>
+            <Button size="sm" disabled={!pending} pending={applying} onClick={onApply}>
               <CheckIcon aria-hidden />
               {applying ? 'Applying...' : 'Apply changes'}
             </Button>

@@ -327,7 +327,7 @@ export function OverviewPage() {
           label="Deployments"
           value={data ? `${deployments.ready}/${deployments.total}` : undefined}
           hint="ready"
-          tone={data && deployments.total > 0 && deployments.ready === 0 ? 'warning' : 'default'}
+          tone={data && deployments.total > 0 && deployments.ready === 0 ? 'warning' : undefined}
           loading={loading}
           asChild
         >

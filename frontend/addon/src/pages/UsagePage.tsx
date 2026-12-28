@@ -85,7 +85,7 @@ export function UsagePage() {
               ))}
             </ToggleGroup>
             <OptionSelect
-              aria-label="Group by"
+              label="Group by"
               className="oakai:w-44"
               value={groupBy}
               onValueChange={setGroupBy}
@@ -187,7 +187,7 @@ function UsageBody({
           label="Error rate"
           value={formatPercent(errorRate, errorRate > 0 && errorRate < 10 ? 1 : 0)}
           hint={`${formatCount(total.errors)} failed`}
-          tone={errorRate >= 5 ? 'destructive' : errorRate > 0 ? 'warning' : 'default'}
+          tone={errorRate >= 5 ? 'destructive' : errorRate > 0 ? 'warning' : undefined}
         />
         <StatCard label="Avg time to first token" value={formatMs(total.avg_ttft_ms)} hint="from the gateway" />
         <StatCard label="Output speed" value={formatTps(total.output_tps)} hint="output tokens, end to end" />
@@ -227,14 +227,14 @@ function bucketName(sec: number): string {
 
 const SORT_OPTIONS: readonly DataListSortOption<UsageGroup>[] = [
   {
-    id: 'share',
+    value: 'share',
     label: 'Most tokens',
-    value: (g) => g.prompt_tokens + g.completion_tokens,
+    sortValue: (g) => g.prompt_tokens + g.completion_tokens,
     desc: true,
   },
-  { id: 'requests', label: 'Most requests', value: (g) => g.requests, desc: true },
-  { id: 'errors', label: 'Most errors', value: (g) => g.errors, desc: true },
-  { id: 'name', label: 'Name', value: (g) => g.label },
+  { value: 'requests', label: 'Most requests', sortValue: (g) => g.requests, desc: true },
+  { value: 'errors', label: 'Most errors', sortValue: (g) => g.errors, desc: true },
+  { value: 'name', label: 'Name', sortValue: (g) => g.label },
 ];
 
 function GroupList({ report, colors }: { report: UsageReport; colors: SeriesColor[] }) {
