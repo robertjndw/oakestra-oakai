@@ -7,7 +7,7 @@ require (
 	github.com/container-storage-interface/spec v1.14.0
 	github.com/pressly/goose/v3 v3.30.2
 	go.yaml.in/yaml/v3 v3.0.6
-	google.golang.org/grpc v1.85.1
+	google.golang.org/grpc v1.86.0
 	modernc.org/sqlite v1.64.0
 )
 
